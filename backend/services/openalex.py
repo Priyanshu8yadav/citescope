@@ -206,7 +206,7 @@ async def search_arxiv(query: str, max_results: int = 12) -> List[Dict[str, Any]
                     }
                     PAPER_CACHE[paper_id] = formatted
                     results.append(formatted)
-                return results
+                return results[:max_results]
     except Exception as e:
         print(f"[arXiv Fallback Error]: {e}")
     return []
@@ -228,10 +228,11 @@ async def search_works(
     to Crossref (150M+ items) and arXiv (2.4M items) to guarantee real world paper access.
     """
     headers = {"User-Agent": POLITE_USER_AGENT}
-    sanitized_per_page = min(50, max(5, per_page))
+    sanitized_page = max(1, page)
+    sanitized_per_page = min(50, max(1, per_page))
     params: Dict[str, Any] = {
         "search": query,
-        "page": page,
+        "page": sanitized_page,
         "per-page": sanitized_per_page
     }
 
@@ -266,9 +267,12 @@ async def search_works(
             if response.status_code == 200:
                 data = response.json()
                 meta = data.get("meta", {})
-                total_count = meta.get("count", 0)
+                raw_results = data.get("results", [])
+                total_count = meta.get("count")
+                if total_count is None:
+                    total_count = len(raw_results)
                 results = []
-                for item in data.get("results", []):
+                for item in raw_results[:sanitized_per_page]:
                     formatted = format_openalex_work(item)
                     PAPER_CACHE[formatted["id"]] = formatted
                     results.append(formatted)
@@ -277,7 +281,7 @@ async def search_works(
                     return {
                         "results": results,
                         "total_count": total_count,
-                        "page": page,
+                        "page": sanitized_page,
                         "per_page": sanitized_per_page
                     }
                 return results
@@ -323,7 +327,7 @@ async def search_works(
                 return {
                     "results": federated[:sanitized_per_page],
                     "total_count": estimated_total,
-                    "page": page,
+                    "page": sanitized_page,
                     "per_page": sanitized_per_page
                 }
             return federated[:sanitized_per_page]
@@ -348,14 +352,18 @@ async def search_works(
     for p in fallback:
         PAPER_CACHE[p["id"]] = p
 
+    total_count = len(fallback)
+    offset = (sanitized_page - 1) * sanitized_per_page
+    paged_fallback = fallback[offset : offset + sanitized_per_page]
+
     if return_meta:
         return {
-            "results": fallback,
-            "total_count": len(fallback),
-            "page": page,
+            "results": paged_fallback,
+            "total_count": total_count,
+            "page": sanitized_page,
             "per_page": sanitized_per_page
         }
-    return fallback
+    return paged_fallback
 
 
 async def get_work_by_id(work_id: str) -> Optional[Dict[str, Any]]:

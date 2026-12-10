@@ -12,30 +12,92 @@ Accurately categorizes Open Access tiers and verified licenses.
 """
 
 import re
+from urllib.parse import unquote, urlparse
 import httpx
 from typing import Dict, Any, Optional
 
 POLITE_EMAIL = "citescope.project@gmail.com"
 USER_AGENT = f"CiteScopeAI/1.0 (Academic Capstone; mailto:{POLITE_EMAIL})"
 
+LEGACY_ARXIV_ARCHIVES = (
+    "acc-phys|adap-org|alg-geom|ao-sci|astro-ph|atom-ph|bayes-an|"
+    "chao-dyn|chem-ph|cmp-lg|comp-gas|cond-mat|cs|dg-ga|funct-an|"
+    "gr-qc|hep-ex|hep-lat|hep-ph|hep-th|math|math-ph|mtrl-th|nlin|"
+    "nucl-ex|nucl-th|patt-sol|physics|plasm-ph|q-alg|q-bio|q-fin|"
+    "quant-ph|solv-int|stat|supr-con"
+)
+MODERN_ARXIV_ID_PATTERN = r'[0-9]{4}\.[0-9]{4,5}(?:v[0-9]+)?'
+LEGACY_ARXIV_ID_PATTERN = (
+    rf'(?:{LEGACY_ARXIV_ARCHIVES})(?:\.[a-z]{{2,}}(?:-[a-z]+)*)?/[0-9]{{7}}(?:v[0-9]+)?'
+)
+ARXIV_ID_PATTERN = rf'(?:{MODERN_ARXIV_ID_PATTERN}|{LEGACY_ARXIV_ID_PATTERN})'
+
 
 def extract_arxiv_id(text: str) -> Optional[str]:
     """
     Extracts canonical arXiv identifier from DOI, URL, or string.
-    Matches formats: 1706.03762, 1706.03762v5, math/0211159, etc.
+    Matches modern formats (1706.03762, 1706.03762v5) and legacy formats
+    (math/0211159, hep-th/9901001v2, math.GT/0309136).
     """
-    if not text:
+    if not text or not isinstance(text, str):
         return None
+
+    cleaned = text.strip()
+    if not cleaned:
+        return None
+
+    # Explicit URLs: accept only arxiv.org abs/pdf URLs or doi.org arXiv DOIs
+    if re.match(r'^https?://', cleaned, re.IGNORECASE):
+        parsed = urlparse(cleaned)
+        host = (parsed.hostname or "").lower()
+        path = unquote(parsed.path or "")
+
+        if host == "arxiv.org" or host.endswith(".arxiv.org"):
+            url_match = re.match(
+                rf'^/(?:abs/({ARXIV_ID_PATTERN})|pdf/({ARXIV_ID_PATTERN})(?:\.pdf)?)/?$',
+                path,
+                re.IGNORECASE
+            )
+            return (url_match.group(1) or url_match.group(2)) if url_match else None
+
+        if host in {"doi.org", "dx.doi.org"}:
+            doi_path = path.lstrip("/")
+            doi_match = re.match(
+                rf'^10\.48550/arXiv\.({ARXIV_ID_PATTERN})/?$',
+                doi_path,
+                re.IGNORECASE
+            )
+            return doi_match.group(1) if doi_match else None
+
+        return None
+
+    # Bare, scheme-less doi.org, or prefixed DOIs: accept only 10.48550/arXiv.<id>
+    doi_prefix_match = re.match(
+        r'^(?:(?:dx\.)?doi\.org/|doi:\s*)?(10\.[0-9]{4,9}(?:/|%2F).+)$',
+        cleaned,
+        re.IGNORECASE
+    )
+    if doi_prefix_match:
+        doi_body = unquote(doi_prefix_match.group(1).strip())
+        doi_match = re.match(
+            rf'^10\.48550/arXiv\.({ARXIV_ID_PATTERN})$',
+            doi_body,
+            re.IGNORECASE
+        )
+        return doi_match.group(1) if doi_match else None
+
     patterns = [
-        r'arxiv\.org/(?:abs|pdf)/([0-9]{4}\.[0-9]{4,5}(?:v[0-9]+)?)',
-        r'10\.48550/arXiv\.([0-9]{4}\.[0-9]{4,5}(?:v[0-9]+)?)',
-        r'arXiv:([0-9]{4}\.[0-9]{4,5}(?:v[0-9]+)?)',
-        r'\b([0-9]{4}\.[0-9]{4,5})\b'
+        rf'(?:^|(?<=[\s(\["\']))(?:[a-z0-9-]+\.)*arxiv\.org/(?:abs/({ARXIV_ID_PATTERN})|pdf/({ARXIV_ID_PATTERN})(?:\.pdf)?)(?=$|[/?#\s)\].,;"\'])',
+        rf'(?:^|(?<=[\s(\["\']))10\.48550/arXiv\.({ARXIV_ID_PATTERN})(?=$|[\s)\].,;"\'])',
+        rf'(?:^|(?<=[\s(\["\']))arXiv:({ARXIV_ID_PATTERN})(?=$|[\s)\].,;"\'])',
+        rf'(?:^|(?<=[\s(\["\']))({ARXIV_ID_PATTERN})(?=$|[\s)\],;"\']|\.(?=\s|$))',
     ]
     for pattern in patterns:
-        match = re.search(pattern, text, re.IGNORECASE)
+        match = re.search(pattern, cleaned, re.IGNORECASE)
         if match:
-            return match.group(1)
+            for grp in match.groups():
+                if grp:
+                    return grp
     return None
 
 
