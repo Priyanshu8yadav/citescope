@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """
 CiteScope AI - Model Context Protocol (MCP) Server
-Implements standard JSON-RPC 2.0 MCP interface over stdio to enable
-external AI agents (Claude Desktop, Cursor, ChatGPT Actions, Gemini)
-to invoke CiteScope's academic research tools.
+Implements standard JSON-RPC 2.0 MCP interface over stdio to expose
+CiteScope's academic research tools to compatible external MCP clients.
 
 Exposed Tools:
 - citescope_search_papers: Search peer-reviewed academic literature via OpenAlex/arXiv

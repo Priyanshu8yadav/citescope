@@ -1,0 +1,148 @@
+name: Build Windows Executable & College Submission
+
+on:
+  push:
+    branches:
+      - master
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Build web frontend
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies and PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt pyinstaller
+
+      - name: Run backend regression tests
+        env:
+          PYTHONPATH: backend
+        run: |
+          python -m unittest discover -s backend/tests -v
+
+      - name: Build standalone Windows executable (CiteScope.exe)
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --clean --onefile --console `
+            --name CiteScope `
+            --paths backend `
+            --add-data "web/dist;web_dist" `
+            --collect-submodules uvicorn `
+            --collect-submodules anyio `
+            --hidden-import main `
+            --hidden-import services.openalex `
+            --hidden-import services.analyzer `
+            --hidden-import services.resolver `
+            --hidden-import services.ai_providers `
+            desktop_app.py
+
+      - name: Verify CiteScope.exe startup and bundled UI
+        shell: pwsh
+        run: |
+          $env:CITESCOPE_NO_BROWSER = "1"
+          $env:CITESCOPE_PORT = "18080"
+          $proc = Start-Process -FilePath ".\dist\CiteScope.exe" -PassThru -NoNewWindow
+          try {
+            $ok = $false
+            for ($i = 0; $i -lt 80; $i++) {
+              Start-Sleep -Milliseconds 500
+              try {
+                $health = Invoke-RestMethod -Uri "http://127.0.0.1:18080/api/health" -TimeoutSec 2
+                $root = Invoke-WebRequest -Uri "http://127.0.0.1:18080/" -UseBasicParsing -TimeoutSec 2
+                $resolve = Invoke-RestMethod -Uri "http://127.0.0.1:18080/api/resolve?doi=10.48550%2FarXiv.math%2F0211159" -TimeoutSec 2
+                if ($health.status -eq "online" -and $root.StatusCode -eq 200 -and $root.Content -match "CiteScope" -and $resolve.is_oa -eq $true) {
+                  $ok = $true
+                  break
+                }
+              } catch {}
+            }
+            if (-not $ok) {
+              throw "CiteScope.exe verification failed"
+            }
+            Write-Host "CiteScope.exe passed live health, frontend SPA, and /api/resolve checks"
+          } finally {
+            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Create clean college submission source ZIP
+        shell: pwsh
+        run: |
+          @'
+          import os
+          import zipfile
+          from pathlib import Path
+
+          root = Path(".").resolve()
+          out_zip = root / "dist" / "CiteScope_College_Submission.zip"
+          skip_dirs = {"venv", "node_modules", "dist", "__pycache__", ".pytest_cache", ".git", ".gradle", "build"}
+          skip_files = {".DS_Store"}
+
+          include_roots = ["README.md", "PRESENTATION_GUIDE.md", "desktop_app.py", "vercel.json", ".gitignore"]
+          include_dirs = ["backend", "web", "mcp_server", "android"]
+
+          with zipfile.ZipFile(out_zip, "w", zipfile.ZIP_DEFLATED) as zf:
+              for fname in include_roots:
+                  fpath = root / fname
+                  if fpath.is_file():
+                      zf.write(fpath, Path("CiteScope_3rd_Sem_Mini_Project") / fname)
+              for dname in include_dirs:
+                  dpath = root / dname
+                  if not dpath.is_dir():
+                      continue
+                  for cur, dirs, files in os.walk(dpath):
+                      dirs[:] = [d for d in dirs if d not in skip_dirs]
+                      for f in files:
+                          if f in skip_files or f.endswith(".pyc"):
+                              continue
+                          fp = Path(cur) / f
+                          rel = fp.relative_to(root)
+                          zf.write(fp, Path("CiteScope_3rd_Sem_Mini_Project") / rel)
+              exe_path = root / "dist" / "CiteScope.exe"
+              if exe_path.is_file():
+                  zf.write(exe_path, Path("CiteScope_3rd_Sem_Mini_Project") / "CiteScope.exe")
+          print("Created", out_zip)
+          '@ | python -
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: CiteScope-Windows-Submission
+          path: |
+            dist/CiteScope.exe
+            dist/CiteScope_College_Submission.zip
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view v1.0-win 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload v1.0-win dist/CiteScope.exe dist/CiteScope_College_Submission.zip --clobber
+          } else {
+            gh release create v1.0-win dist/CiteScope.exe dist/CiteScope_College_Submission.zip --title "CiteScope AI - Windows Executable & College Submission" --notes "Automated 3rd Semester Mini Project build from commit $env:GITHUB_SHA"
+          }

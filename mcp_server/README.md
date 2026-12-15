@@ -1,6 +1,6 @@
 # CiteScope AI - Model Context Protocol (MCP) Server
 
-A standalone, authenticated JSON-RPC 2.0 MCP server that exposes CiteScope's research discovery, consensus analysis, full-text resolution, and personal library exploration tools to external AI agents (Claude Desktop, Cursor, Gemini, and custom agents).
+A standalone, authenticated JSON-RPC 2.0 MCP server that exposes CiteScope's research discovery, consensus analysis, full-text resolution, and personal library exploration tools over standard `stdio` transport to any compatible MCP client.
 
 ## Capabilities & Exposed Tools
 
@@ -17,18 +17,16 @@ A standalone, authenticated JSON-RPC 2.0 MCP server that exposes CiteScope's res
 
 ## Client Integration Guide
 
-### 1. Claude Desktop Setup
-Add this entry to your Claude Desktop configuration file:
-- **macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
-- **Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
+### 1. Standard JSON-RPC 2.0 `stdio` Configuration
+Add this entry to your MCP-compatible client configuration file:
 
 ```json
 {
   "mcpServers": {
     "citescope": {
-      "command": "/Users/riyansh/citescope/backend/venv/bin/python",
+      "command": "<path-to-citescope>/backend/venv/bin/python",
       "args": [
-        "/Users/riyansh/citescope/mcp_server/server.py"
+        "<path-to-citescope>/mcp_server/server.py"
       ],
       "env": {
         "CITESCOPE_API_BASE": "http://localhost:8000"
@@ -38,9 +36,9 @@ Add this entry to your Claude Desktop configuration file:
 }
 ```
 
-### 2. Cursor / VS Code Setup
-In Cursor / VS Code with MCP extensions enabled, configure an stdio server with:
-- **Command:** `backend/venv/bin/python`
+### 2. Relative Workspace Configuration (Windows / Linux / macOS)
+In any IDE or CLI client supporting `stdio` MCP servers, configure:
+- **Command:** `backend/venv/bin/python` (Windows: `backend\venv\Scripts\python.exe`)
 - **Arguments:** `mcp_server/server.py`
 - **Environment:** `CITESCOPE_API_BASE=http://localhost:8000`
 
@@ -50,8 +48,8 @@ Run the integrated MCP test suite:
 backend/venv/bin/python mcp_server/test_mcp.py
 ```
 
-### 4. Important Authentication & Architecture Note
-- Running this MCP server interfaces directly with your CiteScope instance.
+### 4. Authentication & Data Grounding Note
+- Running this MCP server interfaces directly with your CiteScope backend instance.
 - **Library Scoping:** Personal library tools require a valid `user_token`.
-- **Zero Hallucination:** Paper links and licenses are verified against official academic APIs. No URLs are fabricated.
-- **Consumer AI Accounts:** Using this MCP server with Claude Desktop or Cursor does NOT embed a consumer subscription into CiteScope or grant free third-party API tokens; API inference requires your own respective model provider credentials.
+- **Zero Fabrication:** Paper links and licenses are verified against official academic APIs without fabricated URLs.
+- **API Credentials:** Any optional external inference features require your own API provider credentials; deterministic search and extraction run locally without external keys.

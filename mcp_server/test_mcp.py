@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Test script for CiteScope MCP Server
-Simulates an MCP client (Claude Desktop / Cursor) sending:
+Simulates a standard JSON-RPC 2.0 MCP client sending:
 1. 'initialize'
 2. 'tools/list'
 3. 'tools/call' for citescope_search_papers

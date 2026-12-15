@@ -1,9 +1,8 @@
-# CiteScope AI — B.Tech Project Defense & Presentation Guide
+# CiteScope AI — B.Tech 3rd Semester Mini Project Defense & Presentation Guide
 
 > **Project Name:** CiteScope AI — Intelligent Research Discovery, Citation Analysis & Research-Gap Explorer  
 > **Target Audience:** B.Tech Evaluation Committee, Project Guide, Viva Examiners  
-> **Date:** November 2026  
-> **Authors:** B.Tech Capstone Team  
+> **Project Type:** B.Tech 3rd Semester Mini Project  
 
 ---
 
@@ -11,7 +10,7 @@
 
 ### 1. The Core Problem
 * **Information Overload:** Over 5 million new peer-reviewed scientific papers are published annually. Researchers and students spend 60% of their research time merely finding relevant papers and manually synthesizing findings.
-* **LLM Hallucinations:** Commercial AI chat interfaces (ChatGPT, generic LLMs) frequently fabricate non-existent citations, invent fake DOIs, or claim a study supports a thesis when it actually disputes it.
+* **Unverified Chat Summaries:** Generic conversational interfaces frequently fabricate non-existent citations, invent fake DOIs, or claim a study supports a thesis when it actually disputes it.
 * **Paywalls & Fragile Aggregators:** Tools like Google Scholar provide no consensus metrics and are gated by bot captchas, while commercial tools (Scispace, Elicit, Scite) charge high monthly subscriptions ($20–$50/mo).
 
 ### 2. The CiteScope AI Solution
@@ -20,10 +19,10 @@ CiteScope AI is a **zero-cost, publication-grade academic research suite** provi
 2. **Empirical Evidence Consensus Meter:** Rule-based and semantic stance classification that mathematically calculates agreement rates (Supported / Baseline / Disputing) with traceable paper provenance.
 3. **Comparative Evidence Matrix:** Automated side-by-side benchmark extraction across Core Problem, Methodology, Datasets, Key Findings, and Limitations.
 4. **Citation Lineage & Intent Network:** Pure SVG force-directed citation graph with intent labels (*Supporting*, *Contrasting*, *Mentioning*).
-5. **Research Gap Radar:** Automated clustering of literature limitations, dispute pairs, and untested intersections with capstone feasibility scores.
-6. **Split-View Grounded Copilot:** Side-by-side PDF reader with multi-provider AI (Local deterministic NLP, Google Gemini, Anthropic Claude, OpenAI).
-7. **Native Android Companion:** Jetpack Compose + Material 3 mobile app with Room SQLite offline caching.
-8. **Model Context Protocol (MCP) Server:** Standardized interface for AI coding assistants (Antigravity, Cursor, Claude Desktop).
+5. **Research Gap Radar:** Automated clustering of literature limitations, dispute pairs, and untested intersections with research feasibility scores.
+6. **Split-View Grounded Copilot:** Side-by-side paper reader with deterministic local NLP extraction and optional cloud model API support (Google Gemini, OpenAI, Anthropic APIs).
+7. **Native Android Companion:** Kotlin + Jetpack Compose mobile app with WebView/REST integration.
+8. **Model Context Protocol (MCP) Server:** Standardized JSON-RPC 2.0 `stdio` interface for external research tools and IDE integrations.
 
 ---
 
@@ -34,10 +33,10 @@ flowchart TD
     subgraph Clients["Presentation & Client Layer"]
         Web["Web Application<br/>(React 19 + TypeScript + Vite)"]
         Mobile["Android Companion<br/>(Kotlin + Jetpack Compose + Room)"]
-        IDE["IDE / AI Agents<br/>(Cursor, Claude Desktop, Antigravity)"]
+        IDE["External MCP Clients<br/>(Desktop / IDE Integrations)"]
     end
 
-    subgraph MCP["Standardized Agent Interface"]
+    subgraph MCP["Standardized MCP Interface"]
         MCPServer["CiteScope MCP Server<br/>(JSON-RPC / stdio Protocol)"]
     end
 
@@ -48,7 +47,7 @@ flowchart TD
         GraphEngine["Citation Network Simulator<br/>(Force-Directed Physics)"]
         GapEngine["Research Gap Radar<br/>(Contradiction & Limitation Clustering)"]
         ResolverEngine["Legitimate Full-Text Resolver<br/>(Unpaywall v2 & arXiv canonical)"]
-        AIEngine["Multi-Provider AI Engine<br/>(Local NLP / Gemini / Claude / OpenAI)"]
+        AIEngine["Multi-Provider Analysis Engine<br/>(Local NLP / Gemini / OpenAI / Anthropic API)"]
     end
 
     subgraph DataSources["Global Scholarly Registries (150M+ Records)"]
@@ -149,15 +148,15 @@ flowchart TD
 
 ---
 
-### Slide 7: Feature 5 — Research Gap Radar & Capstone Frontiers
+### Slide 7: Feature 5 — Research Gap Radar & Frontier Analysis
 * **What it does:** Scans literature to uncover:
   * **Limitation Clusters:** Recurring failure modes across multiple papers.
   * **Contradiction Pairs:** Two studies with conflicting empirical results.
-  * **Untested Intersections:** Open research opportunities scored for Capstone Thesis Feasibility (e.g., 94/100).
+  * **Untested Intersections:** Open research opportunities scored for Project Feasibility (e.g., 94/100).
 * **Underlying Technology:**
   * Multi-document limitation aggregator and contradiction scoring algorithm.
   * Feasibility heuristics (evaluating dataset availability, compute requirements, and empirical novelty).
-* **How it helps users:** Answers the most difficult question for engineering students: *"What unique project should I build for my final year thesis?"*
+* **How it helps users:** Helps engineering students identify concrete open problems worth investigating for semester projects and papers.
 
 ---
 
@@ -168,9 +167,9 @@ flowchart TD
   * Legitimate OA Resolver: Queries Unpaywall v2 and arXiv canonical mirrors to legally fetch verified open-access PDFs.
   * Multi-Provider AI Architecture:
     * **Local NLP Engine:** Zero-latency, deterministic sentence-grounded extractor (100% free, runs offline).
-    * **Google Gemini API:** Fast multimodal reasoning (`gemini-2.5-flash`).
-    * **Anthropic Claude API:** Academic synthesis (`claude-3-7-sonnet`).
-    * **OpenAI API:** GPT-4o research copilot.
+    * **Google Gemini API:** Fast synthesis (`gemini-1.5-flash` / `gemini-1.5-pro`).
+    * **Anthropic API:** Academic synthesis via Messages API.
+    * **OpenAI API:** Chat Completions research copilot.
   * Verifiable Citation Tagging: Every AI response explicitly links to the source sentence from the paper.
 * **How it helps users:** Allows deep technical questioning without context switching, with zero fabricated citations.
 
@@ -194,7 +193,7 @@ flowchart TD
 * **Underlying Technology:**
   * Python Model Context Protocol (`mcp`) SDK over `stdio` transport.
   * Registered Tools: `search_papers`, `calculate_consensus`, `extract_matrix`, `get_citation_graph`, `find_research_gaps`, `resolve_full_text`.
-* **How it helps users:** Enables any AI agent (Claude Desktop, Cursor, Antigravity) to search live scientific literature directly within coding workflows.
+* **How it helps users:** Enables external JSON-RPC 2.0 MCP clients to search live scientific literature programmatically.
 
 ---
 
@@ -213,7 +212,7 @@ flowchart TD
 > **Answer:** Academic research happens across two primary contexts: deep synthesis at a desk (requiring multi-column comparison matrices and large 2D citation graphs on desktop) and exploratory reading on the go (in the lab, transit, or conferences). The web app caters to intensive desktop work, while the Jetpack Compose Android app provides fast offline-cached reading via Room SQLite.
 
 ### Q5: What is the benefit of the Model Context Protocol (MCP) server?
-> **Answer:** MCP is an open standard introduced by Anthropic that allows AI agents to securely connect to external tools. By implementing an MCP server in `mcp_server/`, CiteScope allows developers and researchers using Cursor, Antigravity, or Claude Desktop to query scientific literature and extract comparison matrices directly from their development environment.
+> **Answer:** MCP is an open JSON-RPC 2.0 protocol standard that lets external client applications invoke structured tools safely. By implementing an MCP server in `mcp_server/`, CiteScope allows desktop tools and research scripts to query scientific literature and extract comparison matrices directly.
 
 ---
 
